@@ -6,6 +6,8 @@
 
 [Blender 可編輯模型](hero-closeup.blend) · [GLB 動畫模型](hero-closeup.glb) · [MP4 預覽](hero-closeup.mp4)
 
+[開啟七項人物滑桿說明](SLIDERS.md) · [下載可調身形與表情的 Blender 場景](hero-sliders.blend)
+
 ## 怎麼編輯
 
 使用交付包內的 `hero-closeup.blend`，按空白鍵即可預覽。要改視線，選眼球網格，開啟「物件資料屬性 → 形狀鍵」，在需要的影格調整數值並插入關鍵影格。Left 和 Right 指角色自己的左右眼。每眼各有向內、向外、向上、向下四項。例如要看向畫面右邊，可同步調高 `eyeLookOutLeft` 和 `eyeLookInRight`。水平控制全量為 18°，垂直為 10°。同一軸同時使用兩個相反方向會讓形狀鍵線性混合，建議一次使用一個方向。
