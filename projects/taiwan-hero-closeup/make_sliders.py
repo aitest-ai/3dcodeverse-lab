@@ -43,7 +43,7 @@ def local_shapes(obj, controller):
         x, y, z = world @ vert.co
         # Apply one continuous spatial deformation to the body and layered clothes.
         # Fade to zero before the arms; the resting skeleton stays in place.
-        waist = taper(z, .99, .19) * (1 - min(1., max(0., (abs(x)-.18)/.055))**2)**2
+        waist = taper(z, .99, .116 if z > .99 else .19) * (1 - min(1., max(0., (abs(x)-.18)/.055))**2)**2
         jaw = taper(z, 1.462, .055) if obj.name in ("base", "short01") else 0.
         for label, delta in ((WAIST, Vector((.13*x*waist, .13*(y+.013)*waist, 0))),
                              (JAW, Vector((.14*x*jaw, 0, 0)))):
