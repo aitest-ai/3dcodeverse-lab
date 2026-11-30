@@ -17,7 +17,7 @@ runtime=[];sources=[]
 for f in ['library-v20','inputs-v19/library-v18','experiments-v20']:
  for p in files(f):(sources if p.suffix=='.blend' else runtime).append(p)
 for f in ['web-v20','web/vendor','web-v04/vendor','evidence-v20','scripts/v05','scripts/v06','scripts/v17','scripts/v18','scripts/v19','scripts/v20']:runtime.extend(files(f))
-runtime.append(R/'scripts/bootstrap_inputs_v19.py');runtime.extend(p for p in (R/'scripts').glob('*v20*') if p.is_file());runtime.extend([R/'START_STUDIO_V20.py',R/'START_WINDOWS_V20.cmd',R/'README_V20.md',R/'AGENTS.md']);runtime.extend((R/'docs').glob('*V20*'));runtime.extend(R.glob('THIRD_PARTY*.md'))
+runtime.extend([R/'docs/CUFF_SELECTION_V19.json',R/'library-v19/catalog.json']);runtime.append(R/'scripts/bootstrap_inputs_v19.py');runtime.extend(p for p in (R/'scripts').glob('*v20*') if p.is_file());runtime.extend([R/'START_STUDIO_V20.py',R/'START_WINDOWS_V20.cmd',R/'README_V20.md',R/'AGENTS.md']);runtime.extend((R/'docs').glob('*V20*'));runtime.extend(R.glob('THIRD_PARTY*.md'))
 for key in ['vivi','vita']:
  sources.extend(p for p in files('library-v04/vroid-'+key+'/1.0.0') if p.suffix in ['.blend','.glb'] or 'textures' in p.parts);sources.append(R/'sources-v04/vroid'/(key.title()+'.vrm'));sources.append(R/'sources-v04/license-evidence'/('vroid2.html' if key=='vivi' else 'vroid3.html'))
 import subprocess

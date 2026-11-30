@@ -30,6 +30,14 @@ source=json.loads((clean/'evidence-v20/source-head.json').read_text());assert so
 for row in source['files']:
  p=clean/row['path']
  if p.is_file():assert hashlib.sha256(p.read_bytes()).hexdigest()==row['sha256'];source_checked+=1
+source_map={r['path']:r['sha256'] for r in source['files']}
+required=[p for folder in ['scripts','web-v20'] for p in (clean/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts]
+required.append(clean/'docs/CUFF_SELECTION_V19.json')
+assert required and (clean/'library-v19/catalog.json').is_file()
+for p in required:
+ rel=str(p.relative_to(clean));assert rel in source_map,('Packaged program is not in source head',rel)
+ assert hashlib.sha256(p.read_bytes()).hexdigest()==source_map[rel]
+assert source_checked>=len(required)
 env=os.environ.copy();env.pop('GH_TOKEN',None);env.pop('GITHUB_TOKEN',None)
 for script in ['bootstrap_inputs_v20.py','bootstrap_fit_v20.py']:
  subprocess.run([sys.executable,'scripts/'+script],cwd=clean,env=env,check=True)
@@ -46,6 +54,6 @@ try:
  subprocess.run(['node','scripts/smoke_delivery_v20.cjs'],cwd=clean,env=env,check=True)
  subprocess.run(['node','scripts/check_browser_v20.cjs'],cwd=clean,env=env,check=True)
 finally:server.terminate();server.wait(timeout=10)
-result={'artifact_id':artifact,'actual_outer_sha256':outer_sha,'github_digest_matched':True,'source_commit':receipt['source_commit'],'indexed_files_verified':count,'tracked_source_files_checked':source_checked,'receipt':receipt,'offline_rebuild':'both exact GLB hashes; no GH credential','cold_native_checks':json.loads((clean/'evidence-v20/native-checks.json').read_text()),'downloaded_browser':json.loads((report/'downloaded-browser.json').read_text()),'full_browser':json.loads((clean/'evidence-v20/browser-checks.json').read_text()),'execution':'independent clean GitHub Actions CPU runner; task workspace unavailable','physical_mobile':'not-tested','human_art':'not-tested','art_approved':False}
+result={'artifact_id':artifact,'actual_outer_sha256':outer_sha,'github_digest_matched':True,'source_commit':receipt['source_commit'],'indexed_files_verified':count,'tracked_source_files_checked':source_checked,'packaged_program_files_checked':len(required),'receipt':receipt,'offline_rebuild':'both exact GLB hashes; no GH credential','cold_native_checks':json.loads((clean/'evidence-v20/native-checks.json').read_text()),'downloaded_browser':json.loads((report/'downloaded-browser.json').read_text()),'full_browser':json.loads((clean/'evidence-v20/browser-checks.json').read_text()),'execution':'independent clean GitHub Actions CPU runner; task workspace unavailable','physical_mobile':'not-tested','human_art':'not-tested','art_approved':False}
 (report/'download-verification.json').write_text(json.dumps(result,indent=2)+'\n')
 print('V20_ACTUAL_DOWNLOADED_DELIVERY_PASS '+json.dumps({k:result[k] for k in ['artifact_id','actual_outer_sha256','source_commit','indexed_files_verified','tracked_source_files_checked']}))

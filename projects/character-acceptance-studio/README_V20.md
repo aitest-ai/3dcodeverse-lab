@@ -54,9 +54,11 @@ Vivi/Vita 共用骨架語意、匯出與驗證流程，**不共用位移數據**
 blender -b -t 4 --python-exit-code 1 --python scripts/rebuild_ease_v20.py
 ```
 
-預設輸出 work/v20-rebuild/，也可設定 STUDIO_V20_OUT。重建 GLB 必須與 fit 記錄逐位元相同。這是「已記錄方案」重現；手動改母檔應另建版本及 fit 紀錄、重新驗收，不應覆寫來源或冒用原 SHA。完整求解器為 scripts/probe_clearance_v20.py；要重新求解，使用獨立工作複本與空的 experiments-v20 輸出，勿直接對交付包重跑。
+預設輸出 work/v20-rebuild/，也可設定 STUDIO_V20_OUT。重建 GLB 必須與 fit 記錄逐位元相同。這是「已記錄方案」重現；手動改母檔應另建版本及 fit 紀錄、重新驗收，不應覆寫來源或冒用原 SHA。完整求解器為 scripts/probe_clearance_v20.py，所需選取範圍 docs/CUFF_SELECTION_V19.json 已一併收錄；要重新求解，使用獨立工作複本與空的 experiments-v20 輸出，勿直接對交付包重跑。
 
 其他地圖使用 scripts/pin_surface_v20.py，必須同時指定 --id、--version、--sha256、全新 --dest，以及僅供隔離檢查的 --review-candidate。它只接受固定 V18 目錄的精確組合，拒絕 V20 實驗 ID、錯誤雜湊與既有目的地。仍需地圖另行完成美術及遊戲內驗收。
+
+AI 對實際瀏覽器畫面的有限觀察見 docs/OBSERVATIONS_V20.md。原始 fit 的 changed_vertices 是選取範圍數；介面另列實際非零位移數，Vita 為 0。
 
 ## 驗證分層與限制
 
