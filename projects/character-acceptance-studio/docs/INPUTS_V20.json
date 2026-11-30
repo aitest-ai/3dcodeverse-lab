@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "baseline": {
+    "pr": 172,
+    "commit": "b125f09acc71b5a1f32adbff2de7013854a4349f",
+    "artifact": 13912785772,
+    "sha256": "3abfac50486e91e0f20ebb7f8606d896b9608ae78eb4b989f66635e860256846",
+    "inputs": "unchanged V18 models; failed V19 geometry excluded"
+  },
+  "first_radial_trial": {
+    "commit": "3f733fbc19a6cbd4a0bc454d9b622116bc657dc6",
+    "run": 46425725706,
+    "artifact": 15381102387,
+    "sha256": "0891d900c7785fa594e16c149a28a99e50c01e8864b44f11a444e6509a63e4b3",
+    "status": "rejected both; total crossing samples increased"
+  },
+  "pose_trial": {
+    "commit": "5efe0ce8813b43ee296ba4851f2522f1ede98c34",
+    "run": 46427388367,
+    "artifact": 15384950787,
+    "sha256": "d5ffe59fd6b5805b8cc730d95de9e3f5b7c25fe8bec8d27d64ae882ed899264a",
+    "status": "Vivi partial numerical improvement with cloth-self regression; Vita zero fallback; neither accepted"
+  },
+  "tool": {
+    "name": "Blender",
+    "version": "5.2.3 LTS",
+    "platform": "Linux x64 CPU",
+    "sha256": "78486c018b4443efe5e75ab54c290ed8c15abafd249b862c2c9ce2530a918eec"
+  },
+  "other_work": {
+    "pr175": "95d9 (latest November 28 Taiwan closeup work): not imported or modified",
+    "v19": "preserved exact"
+  }
+}

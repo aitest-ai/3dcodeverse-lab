@@ -6,7 +6,7 @@ ARTIFACT=13912785772
 SHA='3abfac50486e91e0f20ebb7f8606d896b9608ae78eb4b989f66635e860256846'
 def main():
     marker=R/'work/v20/input-receipt.json'
-    if marker.exists():
+    if marker.exists() or ((R/'inputs-v19/library-v18/catalog.json').exists() and (R/'sources-v04/vroid/Vita.vrm').exists()):
         from bootstrap_inputs_v19 import verify
         verify()
         return
