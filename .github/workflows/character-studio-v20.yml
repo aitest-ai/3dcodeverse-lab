@@ -1,0 +1,124 @@
+name: Character studio v20 sleeve review and downloaded delivery verification
+on:
+  push:
+    branches: [feat/character-studio-v20-cuff-clearance-20261130]
+    paths:
+      - projects/character-acceptance-studio/**
+      - .github/workflows/character-studio-v20.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      artifact_id: ${{ steps.delivery.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and CPU render dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-cjk libgl1 libegl1 libxrender1 libxi6 libsm6 libxkbcommon0 libxxf86vm1
+          npm install --prefix "$RUNNER_TEMP/studio-node" playwright@1.57.0
+          "$RUNNER_TEMP/studio-node/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/studio-node/node_modules" >> "$GITHUB_ENV"
+          NODE_PATH="$RUNNER_TEMP/studio-node/node_modules" node -e 'console.log("CHROMIUM_PATH="+require("playwright").chromium.executablePath())' >> "$GITHUB_ENV"
+      - name: Install exact official Blender 5.2.3
+        run: |
+          curl -fL --retry 4 --retry-all-errors --connect-timeout 30 -o "$RUNNER_TEMP/blender.tar.xz" https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz
+          echo "78486c018b4443efe5e75ab54c290ed8c15abafd249b862c2c9ce2530a918eec  $RUNNER_TEMP/blender.tar.xz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/blender-v20"
+          tar -xJf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/blender-v20" --strip-components=1
+          echo "BLENDER_BIN=$RUNNER_TEMP/blender-v20/blender" >> "$GITHUB_ENV"
+      - name: Native geometry, browser controls and actual motion evidence
+        working-directory: projects/character-acceptance-studio
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m py_compile scripts/*v20.py scripts/v20/*.py
+          node --check scripts/check_browser_v20.cjs
+          if ! python3 scripts/run_review_v20.py > work-v20-ci.log 2>&1; then
+            tail -n 80 work-v20-ci.log
+            exit 1
+          fi
+          python3 -c "print(open('deliveries-v20/receipt-v20.json').read()); print(''.join(x for x in open('work-v20-ci.log') if x.startswith('STUDIO_PREVIEW ')))"
+      - name: Upload complete runtime and editable sources
+        id: delivery
+        uses: actions/upload-artifact@v4
+        with:
+          name: character-studio-v20-delivery-${{ github.run_number }}
+          path: projects/character-acceptance-studio/deliveries-v20/*
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: character-studio-v20-failure-${{ github.run_number }}
+          path: |
+            projects/character-acceptance-studio/work-v20-ci.log
+            projects/character-acceptance-studio/evidence-v20/*.json
+          retention-days: 7
+  verify-downloaded:
+    needs: build-review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and CPU render dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-cjk libgl1 libegl1 libxrender1 libxi6 libsm6 libxkbcommon0 libxxf86vm1
+          npm install --prefix "$RUNNER_TEMP/studio-node" playwright@1.57.0
+          "$RUNNER_TEMP/studio-node/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/studio-node/node_modules" >> "$GITHUB_ENV"
+          NODE_PATH="$RUNNER_TEMP/studio-node/node_modules" node -e 'console.log("CHROMIUM_PATH="+require("playwright").chromium.executablePath())' >> "$GITHUB_ENV"
+      - name: Install exact official Blender 5.2.3
+        run: |
+          curl -fL --retry 4 --retry-all-errors --connect-timeout 30 -o "$RUNNER_TEMP/blender.tar.xz" https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz
+          echo "78486c018b4443efe5e75ab54c290ed8c15abafd249b862c2c9ce2530a918eec  $RUNNER_TEMP/blender.tar.xz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/blender-v20"
+          tar -xJf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/blender-v20" --strip-components=1
+          echo "BLENDER_BIN=$RUNNER_TEMP/blender-v20/blender" >> "$GITHUB_ENV"
+      - name: Verify actual uploaded archive in a clean runner
+        working-directory: projects/character-acceptance-studio
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V20_ARTIFACT_ID: ${{ needs.build-review.outputs.artifact_id }}
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          if ! python3 scripts/check_delivery_v20.py > work-v20-download.log 2>&1; then
+            tail -n 80 work-v20-download.log
+            exit 1
+          fi
+          tail -n 4 work-v20-download.log
+      - name: Upload independent download verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: character-studio-v20-verified-${{ github.run_number }}
+          path: projects/character-acceptance-studio/verification-v20/*
+          if-no-files-found: error
+          retention-days: 90
+      - name: Upload download diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: character-studio-v20-download-failure-${{ github.run_number }}
+          path: projects/character-acceptance-studio/work-v20-download.log
+          retention-days: 7
