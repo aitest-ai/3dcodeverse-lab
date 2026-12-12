@@ -1,7 +1,8 @@
 """Original port town hairstyles, eyewear and headwear. All dimensions in metres."""
 from math import pi,tau,sin,cos,sqrt,exp
 from mathutils import Vector
-from forms import Solid
+import bpy
+from forms import Solid,Tailor
 from sculpt import smooth, expression
 
 
@@ -31,10 +32,10 @@ def hairdo(d,hair,glint,band):
         top=1.795 if bob else 1.788
         z=top-(top-hairline)*t*t
         r=sqrt(max(.001,1-max(0,(z-1.68)/(top-1.68))**2))
-        r+=.009*sin(19*a+1.8*t)*sin(pi*t)
+        r+=.021*sin(19*a+1.8*t)*sin(pi*t)
         if bob:r*=1+.115*smooth((1.7-z)/.16)-.09*smooth((1.51-z)/.07)
-        else:r*=1-.13*smooth((1.61-z)/.06)
-        return Vector((.096*r*sin(angle),.014-(.117 if cos(angle)>0 else .12)*r*cos(angle),z))
+        else:r*=1-.064*smooth((1.61-z)/.065)
+        return Vector((.096*r*sin(angle),.014-(.117 if cos(angle)>0 else .137)*r*cos(angle),z))
     n=96
     first=prev=None
     for j in range(25):
@@ -84,10 +85,10 @@ def hairdo(d,hair,glint,band):
             for i in range(50):
                 t=i/49
                 a=tau*(t*1.67+k/3)
-                pts.append((.02*sin(a)*(1-.58*t),.144+.046*sin(pi*t)+.011*cos(a),1.68-.268*t))
+                pts.append((.02*sin(a)*(1-.58*t),.144+.046*sin(pi*t)+.011*cos(a),1.68-.259*t))
             (hair if k!=2 else glint).cord(pts,[.022-.012*i/49 for i in range(50)],10)
         band.ell((0,.145,1.42),(.021,.022,.015))
-        hair.ell((0,.137,1.397),(.018,.019,.028))
+        hair.ell((0,.137,1.4),(.018,.019,.022))
 
 
 def hats(d,shell,rim,thread):
@@ -138,8 +139,19 @@ def head(rig,d,m):
     else:
         hats(d,cap,frame,gold)
     point=lambda x,y,z:expression(Vector((x,y,z)),d)
+    if female:face=Tailor(bpy.data.objects['LinXi_Anatomy'])
     for s in [-1,1]:
         if female:
+            brow=[]
+            for j in range(16):
+                t=j/15
+                z=1.676+.0055*sin(pi*t)-.0015*t+d['face']['brow_mm']*.001
+                x=s*(.015+.045*t)
+                p,_=face.point(x,z,.0012)
+                brow.append(p)
+            dark.cord(brow,[.00055+.0034*sin(pi*(.19+.8*t/15))**.67 for t in range(16)],9,flatten=.63)
+            # Small eye gleams on the native brown iris.
+            shine.ell(point(s*.0357-.002,-.0755,1.658),(.0011,.00044,.0011))
             brass.ell((s*.087,-.0015,1.608),(.005,.005,.006))
             if d['hair']=='bun':
                 brass.cord([(.087*s+.010*cos(a),-.002,1.596+.013*sin(a)) for a in (tau*j/28 for j in range(28))],.00145,8,True)
@@ -151,15 +163,17 @@ def head(rig,d,m):
                 (pupil,.027,-.1305,1.487,.003,.00064,.003),
                 (shine,.0254,-.1311,1.4889,.001,.00045,.001)):
                 part.ell(point(x*s,y,z),(rx,ry,rz))
-            curl(dark,[point(x*s,y,z) for x,y,z in [(.009,-.137,1.496),(.024,-.142,1.504),(.04,-.131,1.506),(.052,-.111,1.495)]],.0041)
+            curl(dark,[point(x*s,y,z) for x,y,z in [(.009,-.137,1.496),(.024,-.141,1.502),(.04,-.13,1.503),(.052,-.111,1.494)]],.0032)
             if d['hair'] in ('watchcap','straw'):
-                curl(dark,[point(x*s,y,z) for x,y,z in [(.001,-.137,1.432),(.012,-.143,1.433),(.024,-.131,1.427),(.031,-.12,1.41)]],.009)
+                curl(dark,[point(x*s,y,z) for x,y,z in [(.001,-.142,1.43),(.012,-.144,1.428),(.024,-.138,1.426),(.03,-.121,1.41)]],.009)
                 if d['hair']=='watchcap':
-                    for j in range(9):
-                        curl(light if j%4==0 else dark,
-                           [point(x*s,y,z) for x,y,z in [(.054-j*.0009,-.079-j*.002,1.43+j*.003),
-                             (.038,-.118,1.381+j*.004),(.024,-.136,1.37+j*.004),
-                             (.001,-.139,1.373+j*.004)]],.008)
+                    for j in range(13):
+                        t=j/12
+                        x=(.002+.042*t)*s
+                        y=-.138+.030*t*t
+                        curl(light if j%5==0 else dark,
+                           [(x*1.09,y+.011,1.412+.026*t*t),(x*1.12,y,1.394+.014*t*t),
+                            (x,y-.002,1.37+.019*t*t),(x*.75,y+.018,1.361+.023*t*t)],.0056)
         if d['frames']:
             cx,cy,cz=(.036,-.105,1.655) if female else (.032,-.151,1.486)
             rx,rz=(.030,.020) if female else (.026,.023)

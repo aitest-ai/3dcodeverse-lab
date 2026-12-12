@@ -2,7 +2,7 @@ const { chromium }=require('playwright');
 const fs=require('node:fs');
 (async()=>{
   const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox']});
-  const p=await b.newPage({viewport:{width:1290,height:953}});
+  const p=await b.newPage({viewport:{width:1290,height:914}});
   p.on('pageerror',e=>console.log('EXCEPTION',e));
   p.on('console',m=>{if(m.type()==='warning')console.log(m.text().slice(0,180))});
   await p.goto('http://127.0.0.1:8851/web-v21/');

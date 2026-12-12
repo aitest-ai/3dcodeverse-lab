@@ -56,7 +56,8 @@ def make(design,out):
     for tr,_ in tracks:tr.mute=True
     state.action=None
     original=rig.matrix_world.copy()
-    rig.matrix_world.identity()
+    # Preserve the MPFB object's 1.01365 scale while authoring in world metres.
+    rig.scale=original.to_scale()
     rig.location=(0,0,0)
     rig.rotation_quaternion=(1,0,0,0)
     rig.rotation_euler=(0,0,0)

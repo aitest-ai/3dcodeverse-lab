@@ -15,6 +15,18 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/blender5
+            projects/character-acceptance-studio/assets/harbor-courier-review/0.3.0
+            projects/character-acceptance-studio/assets/taiwan-oldman-review/0.3.0
+            projects/character-acceptance-studio/web/vendor
+            projects/character-acceptance-studio/web-v21
+            projects/character-acceptance-studio/scripts/vendor
+            projects/character-acceptance-studio/scripts/v21
+            projects/character-acceptance-studio/docs
+            projects/character-acceptance-studio/sources/harbor-v02/assets/licenses
+            projects/character-acceptance-studio/sources/oldman-v29
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -41,9 +53,16 @@ jobs:
         run: |
           python3 -m py_compile scripts/v21/*.py
           node --input-type=module --check < web-v21/app.js
-          python3 scripts/v21/build.py
+          python3 scripts/v21/build.py > /tmp/port-build.log 2>&1 || { tail -n 60 /tmp/port-build.log; exit 1; }
+          grep 'V21 MADE' /tmp/port-build.log
       - name: Inspect portraits and full bodies with Chromium
         working-directory: projects/character-acceptance-studio
         run: |
           python3 -m http.server 8851 --bind 127.0.0.1 >/tmp/v21-preview-server.log 2>&1 &
           node scripts/v21/prototype.cjs
+      - name: Prove native tracks, nonidentical faces and cold re-export geometry
+        working-directory: projects/character-acceptance-studio
+        run: |
+          mkdir -p /tmp/port-reexport
+          "$BLENDER_BIN" -b -t 4 --python-exit-code 1 -P scripts/v21/model.py -- reexport library-v21 /tmp/port-reexport > /tmp/reload.log 2>&1 || { tail -n 40 /tmp/reload.log; exit 1; }
+          python3 scripts/v21/audit.py --cold /tmp/port-reexport

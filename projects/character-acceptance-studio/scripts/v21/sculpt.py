@@ -3,7 +3,7 @@ from math import exp
 from mathutils import Vector
 import bpy
 import bmesh
-from forms import assign
+from forms import assign,colour
 
 
 def smooth(t):
@@ -77,6 +77,13 @@ def warp(p,o,d):
         return Vector((x,y,z))
     if ax>.305 or 'shoes03' in o.name:return p
     if z<.765:
+        if 'pants' in o.name and .15<z<.68:
+            # Relax the inherited protruding calf on both sides.
+            sgn=1 if x>=0 else -1
+            center=sgn*(.154-.016*smooth((z-.28)/.30))
+            r=bell(z,.369,.125)
+            x+=(center-x)*r*.095
+            y+=(-.014-y)*r*.075
         if 'pants' in o.name and z<.24:
             # Extra ease over the boot tops, preserving the measured sole mesh.
             sign=1 if x>0 else -1
@@ -98,10 +105,19 @@ def warp(p,o,d):
     if 't-shirt' in o.name:
         # A longer untucked hem bridges the gap over the front waistband.
         w=smooth((1.044-z)/.115)
-        y-=.024*w*smooth(-y/.098)
-        y+=.011*w*smooth(y/.084)
-        z-=.044*w
-        x*=1+.019*w
+        # Redistribute the formerly tucked-in waist to a continuous curved hem.
+        cy=-.018
+        rx=.181*(1+(s['waist']-1)*.46)
+        ry=.158*(1+(s['waist']-1)*.52)
+        r=max(.4,((x/rx)**2+((y-cy)/ry)**2)**.5)
+        blend=smooth((1.041-z)/.092)
+        x*=1+blend*(1/r-1)
+        y=cy+(y-cy)*(1+blend*(1/r-1))
+        z-=.052*w
+    elif 'pants' in o.name:
+        w=smooth((z-.817)/.09)
+        x*=1-.065*w
+        y*=1-.105*w
     return Vector((x,y,z))
 
 
@@ -144,6 +160,28 @@ def prune_skin(body):
     return n
 
 
+def tint(body,mat,d):
+    mesh=body.data
+    layer=mesh.color_attributes.new(name='Cheek_lip_tone',type='FLOAT_COLOR',domain='POINT')
+    mesh.color_attributes.active_color=layer
+    skin=colour(d['palette']['skin'])
+    lip=colour(d['palette']['lip'])
+    for v in mesh.vertices:
+        x,y,z=body.matrix_world@v.co
+        f=smooth((-y-.048)/.025)
+        mouth=f*bell(z,1.585,.009)*bell(x,0,.024)
+        cheek=f*bell(z,1.627,.019)*bell(abs(x),.046,.023)
+        lid=f*bell(z,1.666,.008)*bell(abs(x),.036,.019)
+        layer.data[v.index].color=tuple(skin[i]*(1-.13*lid)+
+            (lip[i]-skin[i])*min(1,mouth*1.35+cheek*.24) for i in range(3))+(1.,)
+    tree=mat.node_tree
+    node=tree.nodes.new('ShaderNodeVertexColor')
+    node.layer_name=layer.name
+    bsdf=next(n for n in tree.nodes if n.type=='BSDF_PRINCIPLED')
+    bsdf.inputs['Base Color'].default_value=(1,1,1,1)
+    tree.links.new(node.outputs['Color'],bsdf.inputs['Base Color'])
+
+
 def prepare(d,mats):
     female=d['base'].startswith('harbor')
     result={'removed':[],'sculpt':[],'skin_faces_under_opaque_outfit':0}
@@ -170,4 +208,5 @@ def prepare(d,mats):
             b.inputs['Alpha'].default_value=1.
             b.inputs['Roughness'].default_value=.58
         result['sculpt'].append(modify(o,d))
+        if name=='LinXi_Anatomy':tint(o,mats['skin'],d)
     return result

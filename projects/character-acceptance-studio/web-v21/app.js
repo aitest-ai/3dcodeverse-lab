@@ -11,7 +11,7 @@ async function assetFetch(url,options){
   if(window.STUDIO_EMBED) return new Response('Embedded resource missing',{status:404});
   return fetch(url,options);
 }
-function resourceURL(url){const item=window.STUDIO_EMBED?.files[url];return item?'data:'+item.mime+';base64,'+item.base64:url}
+function resourceURL(url){const item=window.STUDIO_EMBED?.files[url];return item?'data:'+item.mime+';base64,'+item.base64:window.STUDIO_EMBED?url.replace(/^\.\.\//,''):url}
 let renderer,controls,sequence=null;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#e1e7e4');
 scene.fog=new THREE.FogExp2(0xe1e7e4,.102);
@@ -156,11 +156,11 @@ function draw(){
     if(tracked&&v){
       const head=v.root.getObjectByName('Head')||v.root.getObjectByName('head');
       const focus=head.getWorldPosition(new THREE.Vector3());
-      focus.y+=head.name==='Head'?.07:.018;
+      focus.y+=head.name==='Head' ? .07 : .018;
       if(tracked==='portrait')focus.y-=.045;
       panelCamera.position.add(focus);
     }
-    const minWidth=tracked?.37:1.12;
+    const minWidth=tracked ? .37 : 1.12;
     panelCamera.zoom=Math.min(1,Math.max(.48,panelCamera.aspect*camera.position.distanceTo(controls.target)*.63/minWidth));
     panelCamera.updateProjectionMatrix();
     renderer.render(scene,panelCamera)

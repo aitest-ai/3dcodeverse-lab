@@ -136,7 +136,8 @@ class Solid:
     def finish(self):
         if not self.v:return
         data=bpy.data.meshes.new(self.label)
-        data.from_pydata(self.v,[],self.f)
+        world_to_rig=self.rig.matrix_world.inverted()
+        data.from_pydata([world_to_rig@Vector(p) for p in self.v],[],self.f)
         bm=bmesh.new()
         bm.from_mesh(data)
         bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))

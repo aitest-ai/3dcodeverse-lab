@@ -1,13 +1,72 @@
 """Pattern drafting on the sculpted shoulder, chest and waist. Native weights only."""
 from forms import Solid,Tailor
 from math import pi,tau,sin,cos
-import bpy
+import bpy,bmesh
+from sculpt import smooth
+
+
+def bodice(rig,d,m,sleeves):
+    # Keep both original sleeve islands. Replace the creased fitted front/back
+    # with a continuous new shell, modelling bust ease instead of scaling the mesh.
+    bm=bmesh.new()
+    bm.from_mesh(sleeves.data)
+    arms=set(v for v in bm.verts if abs((sleeves.matrix_world@v.co).x)>.35)
+    todo=list(arms)
+    while todo:
+        v=todo.pop()
+        for e in v.link_edges:
+            w=e.other_vert(v)
+            if w not in arms:
+                arms.add(w)
+                todo.append(w)
+    bmesh.ops.delete(bm,geom=[v for v in bm.verts if v not in arms],context='VERTS')
+    bm.to_mesh(sleeves.data)
+    bm.free()
+    sleeves.data.update()
+    s=d['silhouette']
+    garment=Solid(rig,'Jacket_body',m['shell'],'spine_02')
+    # height, half width, front depth, back depth
+    rows=[(1.006,.18,.103,.157),(1.009,.181,.105,.159),(1.017,.18,.104,.158),
+          (1.048,.168,.1,.141),(1.088,.15,.099,.121),(1.131,.141,.101,.108),
+          (1.169,.14,.108,.102),(1.212,.146,.121,.106),(1.25,.154,.136,.117),
+          (1.29,.16,.143,.124),(1.323,.164,.141,.129),(1.355,.166,.131,.13),
+          (1.386,.176,.11,.132),(1.415,.188,.084,.132),(1.444,.188,.055,.128),
+          (1.46,.174,.033,.119),(1.474,.143,.02,.117),
+          (1.483,.095,.011,.108),(1.49,.069,.004,.106)]
+    prev=None
+    for z,rx,front,back in rows:
+        hi=smooth((z-1.335)/.083)
+        mid=smooth((z-1.144)/.133)
+        low=smooth((z-1.006)/.127)
+        change=((s['hip']-.97)*(1-low)+(s['waist']-1.05)*low)*(1-mid)
+        change+=((s['rib']-.98)*(1-hi)+(s['shoulder']-1)*hi)*mid
+        rx*=1+change
+        cy=(back-front)/2
+        ry=(front+back)*.5*(1+change*.68)
+        pts=[]
+        for i in range(64):
+            a=tau*i/64
+            x,y=rx*sin(a),cy-ry*cos(a)
+            y+=.0015*sin(9*a+.32*z)*smooth((1.17-z)/.17)
+            if z>1.384:y+=.009*sin(a)**2
+            pts.append((x,y,z))
+        p=smooth((z-1.042)/.16)
+        q=smooth((z-1.205)/.163)
+        f=smooth((1.115-z)/.114)
+        weights={'pelvis':f*.85,'spine_01':(1-p)-f*.85,'spine_02':p*(1-q),'spine_03':q}
+        curr=garment.ring(pts,[weights]*len(pts))
+        if prev:garment.connect(prev,curr)
+        prev=curr
+    return garment.finish()
 
 
 def dress(rig,d,m):
     female=d['base'].startswith('harbor')
     key=d['key']
     shirt=next(o for o in bpy.context.scene.objects if 't-shirt' in o.name or 'Jacket' in o.name)
+    if female:
+        shirt=bodice(rig,d,m,shirt)
+        bpy.context.view_layer.update()
     fit=Tailor(shirt)
     details=Solid(rig,'Piping',m['inlay'],'spine_03')
     border=Solid(rig,'Selvedge',m['thread'],'spine_03')
@@ -80,7 +139,7 @@ def dress(rig,d,m):
             pocket(.076,1.145,.071)
     for layer in (details,border,pockets,buttons):layer.finish()
     # Raised collar. Interior and exterior walls belong to a closed ring.
-    collar=Solid(rig,'Neckband',m['shell'] if key in ('qing','song') else m['pocket'],'spine_03')
+    collar=Solid(rig,'Neckband',m['shell'] if key in ('qing','song') else m['pocket'],'spine_03' if female else 'neck_01')
     if female:
         c=.047
         dz=.008 if key=='qing' else -.009
@@ -88,12 +147,12 @@ def dress(rig,d,m):
                  (0,c,1.508+dz,.079,.071),(0,c,1.511+dz,.076,.069),
                  (0,c,1.51+dz,.070,.065),(0,c,1.47,.072,.069)]
     else:
-        c=-.043
-        pattern=[(0,c,1.294,.087,.093),(0,c,1.332,.083,.087),
-                 (0,c,1.364,.073,.079),(0,c,1.367,.071,.077),
-                 (0,c,1.365,.065,.072),(0,c,1.329,.069,.077)]
+        c=-.009
+        pattern=[(0,c,1.318,.083,.083),(0,c,1.343,.082,.084),
+                 (0,c,1.364,.078,.076),(0,c,1.368,.072,.072),
+                 (0,c,1.364,.068,.068),(0,c,1.328,.072,.071)]
     def fall(p,a,j):
-        p.z-=(.029 if female else .038)*max(0,cos(a))**2
+        p.z-=(.029 if female else .018)*max(0,cos(a))**2
         return p
     collar.lathe(pattern,56,False,fall)
     collar.finish()
