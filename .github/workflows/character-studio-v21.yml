@@ -1,0 +1,45 @@
+name: Character studio V21 ensemble review
+on:
+  push:
+    branches: [feat/character-studio-v21-ensemble-20261212]
+    paths:
+      - projects/character-acceptance-studio/**
+      - .github/workflows/character-studio-v21.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser and CPU render dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-cjk libgl1 libegl1 libxrender1 libxi6 libsm6 libxkbcommon0 libxxf86vm1
+          npm install --prefix "$RUNNER_TEMP/studio-node" playwright@1.57.0
+          "$RUNNER_TEMP/studio-node/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/studio-node/node_modules" >> "$GITHUB_ENV"
+          NODE_PATH="$RUNNER_TEMP/studio-node/node_modules" node -e 'console.log("CHROMIUM_PATH="+require("playwright").chromium.executablePath())' >> "$GITHUB_ENV"
+      - name: Install exact official Blender 5.2.3
+        run: |
+          curl -fL --retry 4 --retry-all-errors --connect-timeout 30 -o "$RUNNER_TEMP/blender.tar.xz" https://download.blender.org/release/Blender5.2/blender-5.2.3-linux-x64.tar.xz
+          echo "78486c018b4443efe5e75ab54c290ed8c15abafd249b862c2c9ce2530a918eec  $RUNNER_TEMP/blender.tar.xz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/blender-v21"
+          tar -xJf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/blender-v21" --strip-components=1
+          echo "BLENDER_BIN=$RUNNER_TEMP/blender-v21/blender" >> "$GITHUB_ENV"
+      - name: Inspect immutable source meshes and original appearance
+        working-directory: projects/character-acceptance-studio
+        run: |
+          python3 -m py_compile scripts/v21/survey.py
+          "$BLENDER_BIN" -b -t 4 --python-exit-code 1 -P scripts/v21/survey.py
+          python3 -m http.server 8851 --bind 127.0.0.1 > /tmp/v21-preview-server.log 2>&1 &
+          node scripts/v21/source.cjs
