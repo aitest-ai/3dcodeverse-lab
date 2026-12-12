@@ -57,7 +57,15 @@ def bodice(rig,d,m,sleeves):
         curr=garment.ring(pts,[weights]*len(pts))
         if prev:garment.connect(prev,curr)
         prev=curr
-    return garment.finish()
+    shell=garment.finish()
+    shell.data.materials.append(m['pocket'])
+    shell.data.materials.append(m['inlay'])
+    for p in shell.data.polygons:
+        x,y,z=p.center
+        if z<1.017:p.material_index=1
+        elif d['key']=='lan' and z>1.384:p.material_index=1
+        elif d['key']=='rui' and z>1.408-.30*abs(x):p.material_index=1
+    return shell
 
 
 def dress(rig,d,m):
@@ -122,6 +130,15 @@ def dress(rig,d,m):
             trim(border,.076,.057,1.304,1.317,.005)
             button(0,1.384,.006)
     else:
+        # Use the original T-shirt neckline and sleeve seams as the pattern.
+        shirt.data.materials.append(m['pocket'])
+        shirt.data.materials.append(m['inlay'])
+        for face in shirt.data.polygons:
+            x,y,z=shirt.matrix_world@face.center
+            if z>1.286 and abs(x)<.1 and y<-.051:
+                face.material_index=1
+            elif abs(x)>.176 and (abs(x)*.71-z*.70)>-.665:
+                face.material_index=1
         if key=='wen':
             trim(pockets,0,.023,.978,1.30)
             for i in range(5):button(0,1.012+.068*i,.0055)
@@ -138,21 +155,16 @@ def dress(rig,d,m):
                 button(-.022,z,.004)
             pocket(.076,1.145,.071)
     for layer in (details,border,pockets,buttons):layer.finish()
+    if not female:return
     # Raised collar. Interior and exterior walls belong to a closed ring.
-    collar=Solid(rig,'Neckband',m['shell'] if key in ('qing','song') else m['pocket'],'spine_03' if female else 'neck_01')
-    if female:
-        c=.047
-        dz=.008 if key=='qing' else -.009
-        pattern=[(0,c,1.45,.095,.087),(0,c,1.476,.093,.085),
-                 (0,c,1.508+dz,.079,.071),(0,c,1.511+dz,.076,.069),
-                 (0,c,1.51+dz,.070,.065),(0,c,1.47,.072,.069)]
-    else:
-        c=-.009
-        pattern=[(0,c,1.318,.083,.083),(0,c,1.343,.082,.084),
-                 (0,c,1.364,.078,.076),(0,c,1.368,.072,.072),
-                 (0,c,1.364,.068,.068),(0,c,1.328,.072,.071)]
+    collar=Solid(rig,'Neckband',m['shell'] if key=='qing' else m['pocket'],'spine_03')
+    c=.047
+    dz=.008 if key=='qing' else -.004
+    pattern=[(0,c,1.45,.095,.087),(0,c,1.476,.093,.085),
+             (0,c,1.508+dz,.079,.071),(0,c,1.511+dz,.076,.069),
+             (0,c,1.51+dz,.070,.065),(0,c,1.47,.072,.069)]
     def fall(p,a,j):
-        p.z-=(.029 if female else .018)*max(0,cos(a))**2
+        p.z-=.018*max(0,cos(a))**2
         return p
     collar.lathe(pattern,56,False,fall)
     collar.finish()

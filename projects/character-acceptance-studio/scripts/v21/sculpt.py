@@ -33,6 +33,9 @@ def expression(p,design):
     dx=x*(a['jaw']*jaw+a['cheek']*cheek)
     dy=-.001*(a['bridge_mm']*nose+26*a['cheek']*cheek+12*a['jaw']*chin)
     dz=.001*(a['chin_mm']*chin+a['brow_mm']*ridge+a['mouth_mm']*corner)
+    if female:
+        # Open the upper lid a little, attenuating towards both corners.
+        dz+=.0026*bell(side,.036,.014)*bell(z,eye+.005,.005)
     return p+Vector((dx,dy,dz))*influence
 
 
@@ -54,11 +57,17 @@ def warp(p,o,d):
             cx=axis+(x-axis)*f
             cy=.042+.047*bell(z,.23,.21)
             x=cx*(1-w)+x*w*s['hip']
+            x*=1-.044*smooth((z-.949)/.063)
+            y-=.008*bell(z,.985,.071)*smooth(y/.1)
             y=cy+(y-cy)*((1-w)*(f+.018)+w*(s['hip']-.046))
             y-=.014*bell(z,.89,.12)*smooth(y/.12)
-            z-=.055*smooth((.25-z)/.1)
+            z-=.043*smooth((.25-z)/.1)
             return Vector((x,y,z))
-        if 'cuff' in o.name or 'Sneaker' in o.name or ax>=.545:return p
+        if 'cuff' in o.name:
+            # The source wrist breaks the end of the rolled cuff in flexion.
+            w=smooth((ax-.553)/.05)
+            return Vector((x*(1+.011*w),.053+(y-.053)*(1+.127*w),1.414+(z-1.414)*(1+.127*w)))
+        if 'Sneaker' in o.name or ax>=.545:return p
         if 'Jacket' not in o.name:return p
         shoulder=bell(z,1.426,.094)
         rib=bell(z,1.309,.088)
@@ -107,17 +116,17 @@ def warp(p,o,d):
         w=smooth((1.044-z)/.115)
         # Redistribute the formerly tucked-in waist to a continuous curved hem.
         cy=-.018
-        rx=.181*(1+(s['waist']-1)*.46)
-        ry=.158*(1+(s['waist']-1)*.52)
+        rx=.167*(1+(s['waist']-1)*.46)
+        ry=.141*(1+(s['waist']-1)*.52)
         r=max(.4,((x/rx)**2+((y-cy)/ry)**2)**.5)
-        blend=smooth((1.041-z)/.092)
+        blend=smooth((1.109-z)/.169)
         x*=1+blend*(1/r-1)
         y=cy+(y-cy)*(1+blend*(1/r-1))
-        z-=.052*w
+        z-=.047*w
     elif 'pants' in o.name:
         w=smooth((z-.817)/.09)
-        x*=1-.065*w
-        y*=1-.105*w
+        x*=1-.076*w
+        y*=1-.119*w
     return Vector((x,y,z))
 
 
@@ -182,6 +191,29 @@ def tint(body,mat,d):
     tree.links.new(node.outputs['Color'],bsdf.inputs['Base Color'])
 
 
+def leg_fit(o):
+    # Native left/right skinning in the lower trouser only. No retargeted tracks.
+    count=0
+    for v in o.data.vertices:
+        p=o.matrix_world@v.co
+        if p.z>=.605:continue
+        old={o.vertex_groups[g.group].name:g.weight for g in v.groups}
+        leg='l' if p.x>0 else 'r'
+        knee=smooth((p.z-.407)/.158)
+        edit=smooth((.605-p.z)/.057)
+        weights={name:w*(1-edit) for name,w in old.items()}
+        for stem,w in [('calf_',1-knee),('thigh_',knee)]:
+            name=stem+leg
+            weights[name]=weights.get(name,0)+w*edit
+        for name in old:o.vertex_groups[name].remove([v.index])
+        for name,w in weights.items():
+            if w>1e-6:
+                group=o.vertex_groups.get(name) or o.vertex_groups.new(name=name)
+                group.add([v.index],w,'REPLACE')
+        count+=1
+    return count
+
+
 def prepare(d,mats):
     female=d['base'].startswith('harbor')
     result={'removed':[],'sculpt':[],'skin_faces_under_opaque_outfit':0}
@@ -208,5 +240,6 @@ def prepare(d,mats):
             b.inputs['Alpha'].default_value=1.
             b.inputs['Roughness'].default_value=.58
         result['sculpt'].append(modify(o,d))
+        if 'wool_pants' in name:result['lower_pants_weight_fit']=leg_fit(o)
         if name=='LinXi_Anatomy':tint(o,mats['skin'],d)
     return result

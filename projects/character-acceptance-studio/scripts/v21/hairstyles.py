@@ -24,7 +24,7 @@ def hairdo(d,hair,glint,band):
     def scalp(a,t):
         a=(a+pi)%tau-pi
         side=abs(a)
-        hairline=1.707-.023*min(1,side)-.09*smooth((side-.64)/.92)-.036*smooth((side-1.8)/.97)
+        hairline=1.709-.023*min(1,side)-.09*smooth((side-.64)/.92)-.036*smooth((side-1.8)/.97)
         hairline+=.01*exp(-((a-split)/.32)**2)
         if bob:hairline-=.126*smooth((side-.68)/.57)+.012*sin(7*a)*smooth((side-.7)/.36)
         # Flow from the parting to a soft asymmetrical edge.
@@ -64,13 +64,19 @@ def hairdo(d,hair,glint,band):
                (.062*k,-.116,1.758-j*.011),
                (.083*k,-.078,1.69-j*.008),
                ((.088+j*.002)*k,-.042,1.497 if bob else 1.605+j*.009)]
-            curl(hair,c,.015-j*.001)
-            if j in (1,4):curl(glint,[(x,y-.006,z) for x,y,z in c],.0028)
+            if bun or bob:curl(hair,c,.015-j*.001)
+            if (bob or bun) and j in (1,4):curl(glint,[(x,y-.006,z) for x,y,z in c],.0028)
         if bob:
             for j in range(6):
                 c=[(.075*k,-.05+j*.015,1.708),(.11*k,-.059+j*.015,1.62),
                    (.119*k,-.07+j*.02,1.54),(.075*k,-.06+j*.02,1.467+.012*cos(j))]
                 curl(hair,c,.017)
+    if bob:
+        # A swept fringe breaks up the central part.
+        for i in range(8):
+            t=i/7
+            curl(hair,[(.046,-.082,1.749),(.037,-.126,1.726-t*.016),
+                  (-.065,-.108,1.713-t*.06),(-.089,-.052,1.68-t*.087)],.0115)
     if bun:
         hair.ell((0,.081,1.78),(.078,.074,.071),36,24)
         band.lathe([(0,.078,z,.069,.067) for z in (1.747,1.76)])
@@ -79,6 +85,12 @@ def hairdo(d,hair,glint,band):
             hair.cord([(.074*cos(a+t*.51)*sin(pi*t),.081+.072*sin(a+t*.51)*sin(pi*t),1.782+.067*cos(pi*t))
                        for t in (j/19 for j in range(20))],.009,9)
     if d['hair']=='braid':
+        def hairband(p,a,j):
+            p.z-=.044*(1-cos(a))
+            return p
+        band.lathe([(0,.012,1.709,.099,.12),(0,.012,1.712,.1,.122),
+                    (0,.012,1.732,.097,.114),(0,.012,1.734,.094,.112),
+                    (0,.012,1.73,.09,.105),(0,.012,1.712,.086,.106)],72,False,hairband)
         band.ell((0,.131,1.689),(.043,.038,.046))
         for k in range(3):
             pts=[]
@@ -135,7 +147,7 @@ def head(rig,d,m):
     pupil=layer('Pupils','graphite')
     shine=layer('Catchlight','white')
     if female:
-        hairdo(d,dark,light,gold)
+        hairdo(d,dark,light,cap if d['hair']=='braid' else gold)
     else:
         hats(d,cap,frame,gold)
     point=lambda x,y,z:expression(Vector((x,y,z)),d)
@@ -149,7 +161,7 @@ def head(rig,d,m):
                 x=s*(.015+.045*t)
                 p,_=face.point(x,z,.0012)
                 brow.append(p)
-            dark.cord(brow,[.00055+.0034*sin(pi*(.19+.8*t/15))**.67 for t in range(16)],9,flatten=.63)
+            dark.cord(brow,[.00045+.0028*sin(pi*(.19+.8*t/15))**.67 for t in range(16)],9,flatten=.63)
             # Small eye gleams on the native brown iris.
             shine.ell(point(s*.0357-.002,-.0755,1.658),(.0011,.00044,.0011))
             brass.ell((s*.087,-.0015,1.608),(.005,.005,.006))
@@ -172,8 +184,8 @@ def head(rig,d,m):
                         x=(.002+.042*t)*s
                         y=-.138+.030*t*t
                         curl(light if j%5==0 else dark,
-                           [(x*1.09,y+.011,1.412+.026*t*t),(x*1.12,y,1.394+.014*t*t),
-                            (x,y-.002,1.37+.019*t*t),(x*.75,y+.018,1.361+.023*t*t)],.0056)
+                           [(x*1.09,y+.011,1.412+.026*t*t),(x*1.12,y,1.396+.014*t*t),
+                            (x,y-.002,1.371+.019*t*t),(x*.75,y+.041,1.372+.03*t*t)],.0056)
         if d['frames']:
             cx,cy,cz=(.036,-.105,1.655) if female else (.032,-.151,1.486)
             rx,rz=(.030,.020) if female else (.026,.023)

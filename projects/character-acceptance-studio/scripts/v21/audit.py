@@ -103,7 +103,8 @@ def check(c,cold):
     meshes={n['name']:n for n in b.doc['nodes'] if 'mesh' in n}
     for n in ('Port_Hair','Port_Crown','Port_Piping','Port_Neckband','Port_Snaps'):
         if n in meshes:assert 'skin' in meshes[n]
-    assert 'Port_Neckband' in meshes and 'Port_Snaps' in meshes
+    if src.startswith('harbor'):assert 'Port_Neckband' in meshes and 'Port_Jacket_body' in meshes
+    assert 'Port_Snaps' in meshes
     geom=geometry(b)
     old=geometry(a)
     k=body+'/0/POSITION'
