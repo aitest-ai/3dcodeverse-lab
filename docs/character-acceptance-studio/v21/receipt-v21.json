@@ -1,0 +1,77 @@
+{
+  "version": "0.21.0",
+  "revision": "783d6af46ddbcfc4e2a7ca2fa9be72045545355b",
+  "base": "59af33c8b5c1ca8f4893b1c9f010dd3244739f66",
+  "run_id": "48928150194",
+  "characters": [
+    {
+      "id": "port-qing",
+      "name": "以晴",
+      "version": "0.21.0",
+      "sha256": "05ac667712029bf8912f775796fc97379eb72dc2fd24122eac77ae452ee5984f",
+      "profile_sha256": "a3f1f47589c68a05b3c58c6fbd1425601ccd77d2f3545b58863621f8690d8da0",
+      "source_id": "harbor-courier-review",
+      "source_version": "0.3.0",
+      "source_sha256": "689bfd4a8d9de41ec8a4ed5069f8bce569b5c77ef275e986e16a215784a2a143"
+    },
+    {
+      "id": "port-wen",
+      "name": "文修",
+      "version": "0.21.0",
+      "sha256": "9edd8865544487d8b1a2aebed5609f1fb90b42dd1afcf7ac290e457f7b656e69",
+      "profile_sha256": "64c84413209dc6bc3b2cdf74872f9c75a3450b713e9bb2226f944f4622a9f33a",
+      "source_id": "taiwan-oldman-review",
+      "source_version": "0.3.0",
+      "source_sha256": "8b9a2c5a28fdc363b39068a47f34cdb0823b97d6ef81b95066405a7b57134c43"
+    },
+    {
+      "id": "port-lan",
+      "name": "沐嵐",
+      "version": "0.21.0",
+      "sha256": "265e606dbc8668229d70b1ddf4e6e3fd9367c714313b97a44fa0c9c87f2ccd5e",
+      "profile_sha256": "daad74c0278ee078a9d4ed362e7a2b3b4d5eab04ddfd55edeee242de3cf5325b",
+      "source_id": "harbor-courier-review",
+      "source_version": "0.3.0",
+      "source_sha256": "689bfd4a8d9de41ec8a4ed5069f8bce569b5c77ef275e986e16a215784a2a143"
+    },
+    {
+      "id": "port-hai",
+      "name": "海叔",
+      "version": "0.21.0",
+      "sha256": "e0581669a1721be0ebb2abada44950cbf52e133ae92c8fdbac8afaa27cf2669f",
+      "profile_sha256": "9f99253fb1ec9bde74c1c80d55ef41919a45ea2de49a9f41b00e9db28758abc0",
+      "source_id": "taiwan-oldman-review",
+      "source_version": "0.3.0",
+      "source_sha256": "8b9a2c5a28fdc363b39068a47f34cdb0823b97d6ef81b95066405a7b57134c43"
+    },
+    {
+      "id": "port-rui",
+      "name": "芮安",
+      "version": "0.21.0",
+      "sha256": "fb236dced0f6705b8a2ceeae16fa9c179ae1e3ad186052864bcb5911183dea27",
+      "profile_sha256": "9a90a93f5e3b0782714c11635dfd3cb78f093f602d591f8bb4e2fb2ca7ab21f9",
+      "source_id": "harbor-courier-review",
+      "source_version": "0.3.0",
+      "source_sha256": "689bfd4a8d9de41ec8a4ed5069f8bce569b5c77ef275e986e16a215784a2a143"
+    },
+    {
+      "id": "port-song",
+      "name": "松伯",
+      "version": "0.21.0",
+      "sha256": "cfec8cf58868259fdf2fef5a48ae9b4406575965385089d9ac3d60fd64a67b47",
+      "profile_sha256": "9def43b777bb83eb544a73f1419d4a140024b7ddb5e1c5531ba9dde1ce08b240",
+      "source_id": "taiwan-oldman-review",
+      "source_version": "0.3.0",
+      "source_sha256": "8b9a2c5a28fdc363b39068a47f34cdb0823b97d6ef81b95066405a7b57134c43"
+    }
+  ],
+  "approval": {
+    "program": "see geometry.json and validation.json",
+    "browser": "see browser.json",
+    "offline_blender_images": "untested",
+    "human_art": "untested",
+    "phone": "untested",
+    "game_ready": false
+  },
+  "start": "OPEN_STUDIO_V21.html"
+}

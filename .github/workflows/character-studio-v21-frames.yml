@@ -1,0 +1,36 @@
+name: Character studio V21 motion contact sheets
+on:
+  push:
+    branches: [feat/character-studio-v21-ensemble-20261212]
+    paths: ['.github/workflows/character-studio-v21-frames.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Read the six recorded comparisons from the pinned delivery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16597086547/zip" > studio.zip
+          echo "d821056ccc280261f77a342824a10ce04e9b45ace06cb2e10de44da564be855c  studio.zip" | sha256sum --check
+          unzip -q studio.zip 'evidence-v21/*/motion.mp4' receipt-v21.json FILES.sha256
+          grep 'motion.mp4$' FILES.sha256 | sha256sum --check
+          cat receipt-v21.json
+          mkdir -p sheets
+          for role in port-qing port-wen port-lan port-hai port-rui port-song; do
+            ffmpeg -v error -i "evidence-v21/$role/motion.mp4" -vf "select='eq(n,1)+eq(n,6)+eq(n,11)+eq(n,17)+eq(n,21)+eq(n,25)',scale=720:-2:flags=lanczos,tile=2x3:padding=4:color=white" -frames:v 1 -q:v 3 "sheets/$role.jpg"
+            base64 -w 19000 "sheets/$role.jpg" | sed "s|^|STEPS21 $role |"
+          done
+      - name: Keep sampled frames for artist review
+        uses: actions/upload-artifact@v4
+        with:
+          name: port-town-v21-motion-contact-sheets
+          path: sheets/*.jpg
+          if-no-files-found: error
+          retention-days: 90
