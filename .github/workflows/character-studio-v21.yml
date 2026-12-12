@@ -36,8 +36,14 @@ jobs:
           mkdir "$RUNNER_TEMP/blender-v21"
           tar -xJf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/blender-v21" --strip-components=1
           echo "BLENDER_BIN=$RUNNER_TEMP/blender-v21/blender" >> "$GITHUB_ENV"
-      - name: Inspect immutable source meshes and original appearance
+      - name: Create the six independent native masters and validate GLBs
         working-directory: projects/character-acceptance-studio
         run: |
-          python3 -m py_compile scripts/v21/survey.py
-          "$BLENDER_BIN" -b -t 4 --python-exit-code 1 -P scripts/v21/survey.py
+          python3 -m py_compile scripts/v21/*.py
+          node --input-type=module --check < web-v21/app.js
+          python3 scripts/v21/build.py
+      - name: Inspect portraits and full bodies with Chromium
+        working-directory: projects/character-acceptance-studio
+        run: |
+          python3 -m http.server 8851 --bind 127.0.0.1 >/tmp/v21-preview-server.log 2>&1 &
+          node scripts/v21/prototype.cjs
